@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Attendance Tracker</title>
+    <style>
+       
+        body {
+            font-family: 'Arial', sans-serif;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            background: url('./2022-05-28.jpg') no-repeat center center/cover;
+        }
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(8px);
+            z-index: 0;
+        }
+        
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 900px;
+            width: 95%;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+            text-align: center;
+            margin: 20px 0;
+        }
+        h2, h3 {
+            color: #333;
+            margin-top: 20px;
+        }
+        .form-group {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        .form-control {
+            flex: 1;
+            min-width: 200px;
+        }
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        table {
+            width: 100%;
+            margin-top: 20px;
+            border-collapse: collapse;
+            background: white;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: center;
+        }
+        th {
+            background: #007BFF;
+            color: white;
+        }
+        .btn {
+            padding: 10px 15px;
+            border: none;
+            cursor: pointer;
+            border-radius: 5px;
+            font-size: 14px;
+            margin: 5px;
+        }
+        .btn-primary { background: #007BFF; color: white; }
+        .btn-danger { background: #dc3545; color: white; }
+        .btn-success { background: #28a745; color: white; }
+        .btn-info { background: #17a2b8; color: white; }
+        .btn:hover { opacity: 0.8; }
+        
+        .tab-container {
+            margin-top: 20px;
+        }
+        .tab-buttons {
+            display: flex;
+            border-bottom: 1px solid #ddd;
+        }
+        .tab-btn {
+            padding: 10px 20px;
+            background: #f4f4f4;
+            border: 1px solid #ddd;
+            border-bottom: none;
+            cursor: pointer;
+            border-radius: 5px 5px 0 0;
+            margin-right: 5px;
+        }
+        .tab-btn.active {
+            background: #007BFF;
+            color: white;
+        }
+        .tab-content {
+            display: none;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-top: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .attendance-summary {
+            display: flex;
+            justify-content: space-around;
+            margin: 15px 0;
+            flex-wrap: wrap;
+        }
+        .summary-card {
+            background: #f4f4f4;
+            padding: 15px;
+            border-radius: 5px;
+            min-width: 150px;
+            margin: 5px;
+        }
+        .present-count {
+            color: #28a745;
+            font-weight: bold;
+        }
+        .absent-count {
+            color: #dc3545;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="overlay"></div>
+    <div class="container">
+        <h2>Student Attendance Tracker</h2>
+        <p>Track, manage, and analyze attendance records</p>
+
+        <div class="tab-container">
+            <div class="tab-buttons">
+                <button class="tab-btn active" onclick="openTab('attendance-tab')">Take Attendance</button>
+                <button class="tab-btn" onclick="openTab('history-tab')">Attendance History</button>
+                <button class="tab-btn" onclick="openTab('reports-tab')">Reports</button>
+            </div>
+
+            
+            <div id="attendance-tab" class="tab-content active">
+                
+                <div class="form-group">
+                    <div class="form-control">
+                        <label>Date:</label>
+                        <input type="date" id="date" required>
+                    </div>
+                    <div class="form-control">
+                        <label>Class:</label>
+                        <select id="class" required onchange="updateStudentList()">
+                            <option value="">Select Class</option>
+                            <option value="MCA">MCA</option>
+                            <option value="M.Tech">M.Tech</option>
+                        </select>
+                    </div>
+                    <div class="form-control">
+                        <label>Section:</label>
+                        <select id="section" required onchange="updateStudentList()">
+                            <option value="">Select Section</option>
+                            <option value="A">A</option>
+                            <option value="B">B</option>
+                        </select>
+                    </div>
+                </div>
+
+              
+                <h3>Students List</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Roll No</th>
+                            <th>Student Name</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="student-list"></tbody>
+                </table>
+
+                <div class="form-group" style="margin-top: 15px;">
+                    <button class="btn btn-primary" onclick="saveAttendance()">Save Attendance</button>
+                    <button class="btn btn-success" onclick="markAllPresent()">Mark All Present</button>
+                    <button class="btn btn-danger" onclick="markAllAbsent()">Mark All Absent</button>
+                </div>
+
+               
+                <h3>Add New Student</h3>
+                <div class="form-group">
+                    <div class="form-control">
+                        <input type="number" id="new-roll" placeholder="Roll No">
+                    </div>
+                    <div class="form-control">
+                        <input type="text" id="new-name" placeholder="Student Name">
+                    </div>
+                    <button class="btn btn-info" onclick="addStudent()">Add Student</button>
+                </div>
+            </div>
+
+            
+            <div id="history-tab" class="tab-content">
+                <h3>Attendance History</h3>
+                <div class="form-group">
+                    <div class="form-control">
+                        <label>Class:</label>
+                        <select id="history-class" required>
+                            <option value="">Select Class</option>
+                            <option value="MCA">MCA</option>
+                            <option value="M.Tech">M.Tech</option>
+                        </select>
+                    </div>
+                    <div class="form-control">
+                        <label>Section:</label>
+                        <select id="history-section" required>
+                            <option value="">Select Section</option>
+                            <option value="A">A</option>
+                            <option value="B">B</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-primary" onclick="loadAttendanceHistory()">View History</button>
+                </div>
+                <div id="attendance-history"></div>
+            </div>
+
+            
+            <div id="reports-tab" class="tab-content">
+                <h3>Attendance Reports</h3>
+                <div class="form-group">
+                    <div class="form-control">
+                        <label>Class:</label>
+                        <select id="report-class" required>
+                            <option value="">Select Class</option>
+                            <option value="MCA">MCA</option>
+                            <option value="M.Tech">M.Tech</option>
+                        </select>
+                    </div>
+                    <div class="form-control">
+                        <label>Section:</label>
+                        <select id="report-section" required>
+                            <option value="">Select Section</option>
+                            <option value="A">A</option>
+                            <option value="B">B</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-primary" onclick="generateAttendanceReport()">Generate Report</button>
+                </div>
+                <div id="attendance-report"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+       
+        let studentsData = {
+            "MCA_A": [{ roll: 1, name: "Sujayendra Rao" }, { roll: 2, name: "Maz Khan" }],
+            "MCA_B": [{ roll: 1, name: "Nouman Ahmed" }, { roll: 2, name: "Nawaz Khan" }],
+            "M.Tech_A": [{ roll: 1, name: "Mir Abdus" }],
+            "M.Tech_B": [{roll: 1,name: "nikhil"}]
+        };
+
+        let students = [];
+        
+       
+        function openTab(tabId) {
+            
+            const tabContents = document.querySelectorAll('.tab-content');
+            tabContents.forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            
+            const tabButtons = document.querySelectorAll('.tab-btn');
+            tabButtons.forEach(button => {
+                button.classList.remove('active');
+            });
+            
+            // Show selected tab content and activate its button
+            document.getElementById(tabId).classList.add('active');
+            event.currentTarget.classList.add('active');
+            
+            // Update content based on the tab
+            if (tabId === 'attendance-tab') {
+                updateStudentList();
+            }
+        }
+
+        // Helper function to get class_section key
+        function getSelectedKey(classId = "class", sectionId = "section") {
+            let classVal = document.getElementById(classId).value;
+            let sectionVal = document.getElementById(sectionId).value;
+            return classVal && sectionVal ? `${classVal}_${sectionVal}` : null;
+        }
+
+        // Update student list when class or section changes
+        function updateStudentList() {
+            let key = getSelectedKey();
+            if (!key) return;
+            
+            students = studentsData[key] || [];
+            let tbody = document.getElementById("student-list");
+            tbody.innerHTML = "";
+
+            if (students.length === 0) {
+                tbody.innerHTML = "<tr><td colspan='4'>No students found in this class/section. Add students below.</td></tr>";
+                return;
+            }
+
+            students.forEach(student => {
+                // Get today's date in YYYY-MM-DD format for the storage key
+                let dateVal = document.getElementById("date").value || new Date().toISOString().split('T')[0];
+                let storageKey = `attendance_${key}_${student.roll}_${dateVal}`;
+                let attendance = localStorage.getItem(storageKey) || "present";
+                
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${student.roll}</td>
+                        <td>${student.name}</td>
+                        <td>
+                            <select id="status_${student.roll}">
+                                <option value="present" ${attendance === "present" ? "selected" : ""}>Present</option>
+                                <option value="absent" ${attendance === "absent" ? "selected" : ""}>Absent</option>
+                            </select>
+                        </td>
+                        <td><button class="btn btn-danger" onclick="removeStudent(${student.roll})">Remove</button></td>
+                    </tr>
+                `;
+            });
+        }
+
+        // Save attendance records
+        function saveAttendance() {
+            let key = getSelectedKey();
+            if (!key) {
+                alert("Please select Class and Section before saving.");
+                return;
+            }
+
+            let dateVal = document.getElementById("date").value;
+            if (!dateVal) {
+                alert("Please select a date.");
+                return;
+            }
+
+            if (students.length === 0) {
+                alert("No students to mark attendance for.");
+                return;
+            }
+
+            students.forEach(student => {
+                let status = document.getElementById(`status_${student.roll}`).value;
+                let storageKey = `attendance_${key}_${student.roll}_${dateVal}`;
+                localStorage.setItem(storageKey, status);
+            });
+
+            // Store this date in our attendance history
+            let historyKey = `attendance_dates_${key}`;
+            let dates = JSON.parse(localStorage.getItem(historyKey) || "[]");
+            if (!dates.includes(dateVal)) {
+                dates.push(dateVal);
+                localStorage.setItem(historyKey, JSON.stringify(dates));
+            }
+
+            alert("Attendance saved successfully!");
+        }
+
+        // Add new student
+        function addStudent() {
+            let key = getSelectedKey();
+            if (!key) {
+                alert("Please select Class and Section first.");
+                return;
+            }
+
+            let roll = document.getElementById("new-roll").value;
+            let name = document.getElementById("new-name").value;
+
+            if (!roll || !name) {
+                alert("Enter a valid Roll No and Name.");
+                return;
+            }
+
+           
+            if (students.some(student => student.roll == roll)) {
+                alert("Roll number already exists!");
+                return;
+            }
+
+            students.push({ roll: parseInt(roll), name });
+            studentsData[key] = students;
+            document.getElementById("new-roll").value = "";
+            document.getElementById("new-name").value = "";
+
+            updateStudentList();
+        }
+
+        
+        function removeStudent(roll) {
+            let key = getSelectedKey();
+            students = students.filter(student => student.roll !== roll);
+            studentsData[key] = students;
+            updateStudentList();
+        }
+
+        
+        function markAllPresent() {
+            if (students.length === 0) return;
+            
+            students.forEach(student => {
+                let statusSelect = document.getElementById(`status_${student.roll}`);
+                if (statusSelect) statusSelect.value = "present";
+            });
+        }
+
+        
+        function markAllAbsent() {
+            if (students.length === 0) return;
+            
+            students.forEach(student => {
+                let statusSelect = document.getElementById(`status_${student.roll}`);
+                if (statusSelect) statusSelect.value = "absent";
+            });
+        }
+
+        
+        function loadAttendanceHistory() {
+            let classVal = document.getElementById("history-class").value;
+            let sectionVal = document.getElementById("history-section").value;
+            
+            if (!classVal || !sectionVal) {
+                alert("Please select both Class and Section.");
+                return;
+            }
+            
+            let key = `${classVal}_${sectionVal}`;
+            let historyContainer = document.getElementById("attendance-history");
+            historyContainer.innerHTML = "";
+            
+            
+            let historyKey = `attendance_dates_${key}`;
+            let dates = JSON.parse(localStorage.getItem(historyKey) || "[]");
+            
+            if (dates.length === 0) {
+                historyContainer.innerHTML = "<p>No attendance records found for this class/section.</p>";
+                return;
+            }
+            
+           
+            dates.sort((a, b) => new Date(b) - new Date(a));
+            
+            let html = "";
+            
+            dates.forEach(date => {
+                let formattedDate = new Date(date).toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+                html += `
+                    <div class="history-item">
+                        <h4>${formattedDate}</h4>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Roll No</th>
+                                    <th>Student Name</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                `;
+                
+                // Get students for this class/section
+                let classStudents = studentsData[key] || [];
+                let presentCount = 0;
+                let absentCount = 0;
+                
+                classStudents.forEach(student => {
+                    let storageKey = `attendance_${key}_${student.roll}_${date}`;
+                    let status = localStorage.getItem(storageKey) || "N/A";
+                    let statusClass = status === "present" ? "present-count" : (status === "absent" ? "absent-count" : "");
+                    
+                    if (status === "present") presentCount++;
+                    if (status === "absent") absentCount++;
+                    
+                    html += `
+                        <tr>
+                            <td>${student.roll}</td>
+                            <td>${student.name}</td>
+                            <td class="${statusClass}">${status.toUpperCase()}</td>
+                        </tr>
+                    `;
+                });
+                
+                html += `</tbody></table>`;
+                
+               
+                let totalStudents = classStudents.length;
+                html += `
+                    <div class="attendance-summary">
+                        <div class="summary-card">
+                            <div>Total Students</div>
+                            <div><strong>${totalStudents}</strong></div>
+                        </div>
+                        <div class="summary-card">
+                            <div>Present</div>
+                            <div class="present-count">${presentCount} (${Math.round(presentCount/totalStudents*100)}%)</div>
+                        </div>
+                        <div class="summary-card">
+                            <div>Absent</div>
+                            <div class="absent-count">${absentCount} (${Math.round(absentCount/totalStudents*100)}%)</div>
+                        </div>
+                    </div>
+                    <hr style="margin: 20px 0;">
+                `;
+            });
+            
+            historyContainer.innerHTML = html;
+        }
+
+       
+        function generateAttendanceReport() {
+            let classVal = document.getElementById("report-class").value;
+            let sectionVal = document.getElementById("report-section").value;
+            
+            if (!classVal || !sectionVal) {
+                alert("Please select both Class and Section.");
+                return;
+            }
+            
+            let key = `${classVal}_${sectionVal}`;
+            let reportContainer = document.getElementById("attendance-report");
+            reportContainer.innerHTML = "";
+            
+           
+            let historyKey = `attendance_dates_${key}`;
+            let dates = JSON.parse(localStorage.getItem(historyKey) || "[]");
+            
+            if (dates.length === 0) {
+                reportContainer.innerHTML = "<p>No attendance data available for reporting.</p>";
+                return;
+            }
+            
+          
+            dates.sort((a, b) => new Date(a) - new Date(b));
+            
+            
+            let classStudents = studentsData[key] || [];
+            
+            if (classStudents.length === 0) {
+                reportContainer.innerHTML = "<p>No students found in this class/section.</p>";
+                return;
+            }
+            
+           
+            let studentRecords = {};
+            classStudents.forEach(student => {
+                studentRecords[student.roll] = {
+                    name: student.name,
+                    present: 0,
+                    absent: 0,
+                    total: dates.length
+                };
+                
+                
+                dates.forEach(date => {
+                    let storageKey = `attendance_${key}_${student.roll}_${date}`;
+                    let status = localStorage.getItem(storageKey);
+                    if (status === "present") {
+                        studentRecords[student.roll].present++;
+                    } else if (status === "absent") {
+                        studentRecords[student.roll].absent++;
+                    }
+                });
+            });
+            
+            let totalPresent = 0;
+            let totalAbsent = 0;
+            let totalDays = dates.length * classStudents.length;
+            
+            Object.values(studentRecords).forEach(record => {
+                totalPresent += record.present;
+                totalAbsent += record.absent;
+            });
+            
+            let averageAttendance = Math.round((totalPresent / totalDays) * 100);
+            
+           
+            let html = `
+                <div class="report-summary">
+                    <h4>Summary Report for ${classVal} - Section ${sectionVal}</h4>
+                    <p>Report period: ${new Date(dates[0]).toLocaleDateString()} to ${new Date(dates[dates.length-1]).toLocaleDateString()}</p>
+                    <p>Total classes: ${dates.length}</p>
+                    
+                    <div class="attendance-summary">
+                        <div class="summary-card">
+                            <div>Class Average Attendance</div>
+                            <div><strong>${averageAttendance}%</strong></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <h4>Student-wise Attendance</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Roll No</th>
+                            <th>Student Name</th>
+                            <th>Classes Attended</th>
+                            <th>Classes Missed</th>
+                            <th>Attendance %</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+            
+           
+            classStudents.sort((a, b) => a.roll - b.roll).forEach(student => {
+                let record = studentRecords[student.roll];
+                let attendancePercentage = Math.round((record.present / record.total) * 100);
+                let statusClass = attendancePercentage >= 75 ? "present-count" : "absent-count";
+                
+                html += `
+                    <tr>
+                        <td>${student.roll}</td>
+                        <td>${student.name}</td>
+                        <td>${record.present}</td>
+                        <td>${record.absent}</td>
+                        <td class="${statusClass}">${attendancePercentage}%</td>
+                    </tr>
+                `;
+            });
+            
+            html += `</tbody></table>`;
+            reportContainer.innerHTML = html;
+        }
+        
+       
+        window.onload = function() {
+            let today = new Date();
+            let dd = String(today.getDate()).padStart(2, '0');
+            let mm = String(today.getMonth() + 1).padStart(2, '0');
+            let yyyy = today.getFullYear();
+            today = yyyy + '-' + mm + '-' + dd;
+            document.getElementById("date").value = today;
+        };
+    </script>
+</body>
+</html>

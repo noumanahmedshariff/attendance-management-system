@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Attendance</title>
+    <style>
+        .nav-buttons {
+            display: flex;
+            justify-content: flex-start;
+            margin-bottom: 20px;
+        }
+        .nav-buttons .btn {
+            padding: 10px 20px;
+            font-size: 16px;
+            margin-right: 10px;
+        }
+        body {
+            font-family: 'Arial', sans-serif;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            background: url('./2022-05-28.jpg') no-repeat center center/cover;
+        }
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(8px);
+            z-index: 0;
+        }
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 800px;
+            width: 90%;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+            text-align: center;
+        }
+        h2, h3 {
+            color: #333;
+        }
+        .form-group {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        table {
+            width: 100%;
+            margin-top: 20px;
+            border-collapse: collapse;
+            background: white;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: center;
+        }
+        th {
+            background: #007BFF;
+            color: white;
+        }
+        .btn {
+            padding: 10px 15px;
+            border: none;
+            cursor: pointer;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        .btn-primary { background: #007BFF; color: white; }
+        .btn-danger { background: #dc3545; color: white; }
+        .btn-success { background: #28a745; color: white; }
+        .btn:hover { opacity: 0.8; }
+    </style>
+</head>
+<body>
+    <div class="overlay"></div>
+    <div class="container">
+        <div class="nav-buttons">
+            <button class="btn btn-primary" onclick="window.location.href='homedemo.html'">Home</button>
+        </div>
+        <h2>Student Attendance</h2>
+        <p>Manage attendance records with Class & Section</p>
+
+        <h3>Add New Student</h3>
+        <div class="form-group">
+            <input type="number" id="new-roll" placeholder="Roll No">
+            <input type="text" id="new-name" placeholder="Student Name">
+            <button class="btn btn-success" onclick="addStudent()">Add Student</button>
+        </div>
+
+        <div class="form-group">
+            <label>Date: <input type="date" id="date" required></label>
+            <label>Class:
+                <select id="class" required>
+                    <option value="">Select Class</option>
+                    <option value="MCA">MCA</option>
+                    <option value="M.Tech">M.Tech</option>
+                </select>
+            </label>
+            <label>Section:
+                <select id="section" required>
+                    <option value="">Select Section</option>
+                    <option value="A">A</option>
+                    <option value="B">B</option>
+                </select>
+            </label>
+        </div>
+
+        <button class="btn btn-primary" onclick="loadStudents()">Load Students</button>
+
+        <h3>Students List</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Roll No</th>
+                    <th>Student Name</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody id="student-list"></tbody>
+        </table>
+
+        <button class="btn btn-primary" onclick="saveAttendance()">Save Attendance</button>
+        <button class="btn btn-primary" onclick="loadAttendanceHistory()">Show Attendance History</button>
+
+        <h3>Attendance History</h3>
+        <table>
+            <thead>
+            <tr>
+                <th>Date</th>
+                <th>Roll No</th>
+                <th>Student Name</th>
+                <th>Status</th>
+            </tr>
+            </thead>
+            <tbody id="attendance-history"></tbody>
+        </table>
+        </div>
+
+        <script>
+        let studentsData = {
+            "MCA_A": [{ roll: 1, name: "Sujayendra ROY" }, { roll: 2, name: "Maz Khan" }, { roll: 3, name: "Abhay" }],
+            "MCA_B": [{ roll: 1, name: "Nouman Ahmed" }, { roll: 2, name: "Nawaz Khan" }, { roll: 3, name: "Suraj" }],
+            "M.Tech_A": [{ roll: 1, name: "Mir Abdus" }, { roll: 2, name: "Vikas" }],
+            "M.Tech_B": [{ roll: 1, name: "Prem" }]
+        };
+
+        let students = [];
+
+        function getSelectedKey() {
+            let classVal = document.getElementById("class").value;
+            let sectionVal = document.getElementById("section").value;
+            return classVal && sectionVal ? `${classVal}_${sectionVal}` : null;
+        }
+
+        function loadStudents() {
+            let key = getSelectedKey();
+            if (!key) {
+            alert("Please select both Class and Section.");
+            return;
+            }
+
+            students = studentsData[key] || [];
+            let tbody = document.getElementById("student-list");
+            tbody.innerHTML = "";
+
+            students.forEach(student => {
+            let attendance = localStorage.getItem(`attendance_${key}_${student.roll}`) || "present";
+            tbody.innerHTML += `
+                <tr>
+                <td>${student.roll}</td>
+                <td>${student.name}</td>
+                <td>
+                    <select id="status_${student.roll}">
+                    <option value="present" ${attendance === "present" ? "selected" : ""}>Present</option>
+                    <option value="absent" ${attendance === "absent" ? "selected" : ""}>Absent</option>
+                    </select>
+                </td>
+                <td><button class="btn btn-danger" onclick="removeStudent(${student.roll})">Remove</button></td>
+                </tr>
+            `;
+            });
+        }
+
+        function saveAttendance() {
+            let key = getSelectedKey();
+            if (!key) {
+            alert("Please select Class and Section before saving.");
+            return;
+            }
+
+            let date = document.getElementById("date").value;
+            if (!date) {
+            alert("Please select a date.");
+            return;
+            }
+
+            students.forEach(student => {
+            let status = document.getElementById(`status_${student.roll}`).value;
+            localStorage.setItem(`attendance_${key}_${student.roll}`, status);
+            localStorage.setItem(`attendance_${key}_${student.roll}_${date}`, status);
+            });
+
+            alert("Attendance saved successfully!");
+            loadAttendanceHistory();
+        }
+
+        function loadAttendanceHistory() {
+            let key = getSelectedKey();
+            if (!key) {
+            return;
+            }
+
+            let tbody = document.getElementById("attendance-history");
+            tbody.innerHTML = "";
+
+            students.forEach(student => {
+            for (let i = 0; i < localStorage.length; i++) {
+                let storageKey = localStorage.key(i);
+                if (storageKey.startsWith(`attendance_${key}_${student.roll}_`)) {
+                let date = storageKey.split('_').pop();
+                let status = localStorage.getItem(storageKey);
+                tbody.innerHTML += `
+                    <tr>
+                    <td>${date}</td>
+                    <td>${student.roll}</td>
+                    <td>${student.name}</td>
+                    <td>${status}</td>
+                    </tr>
+                `;
+                }
+            }
+            });
+        }
+
+        function addStudent() {
+            let key = getSelectedKey();
+            if (!key) {
+            alert("Please select Class and Section first.");
+            return;
+            }
+
+            let roll = document.getElementById("new-roll").value;
+            let name = document.getElementById("new-name").value;
+
+            if (!roll || !name) {
+            alert("Enter a valid Roll No and Name.");
+            return;
+            }
+
+            if (students.some(student => student.roll == roll)) {
+            alert("Roll number already exists!");
+            return;
+            }
+
+            students.push({ roll: parseInt(roll), name });
+            studentsData[key] = students;
+            document.getElementById("new-roll").value = "";
+            document.getElementById("new-name").value = "";
+
+            loadStudents();
+        }
+
+        function removeStudent(roll) {
+            let key = getSelectedKey();
+            students = students.filter(student => student.roll !== roll);
+            studentsData[key] = students;
+            localStorage.removeItem(`attendance_${key}_${roll}`);
+            loadStudents();
+        }
+        </script>
+    </body>
+    </html>
